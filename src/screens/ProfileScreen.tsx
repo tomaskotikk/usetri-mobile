@@ -9,7 +9,8 @@ import Animated, {
 import { Feather } from '@expo/vector-icons'
 import type { User } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
-import { avatarFromSession, czk, updateProfileName, type Home } from '../lib/data'
+import { avatarFromSession, czk, loadSocials, updateProfileName, updateSocials, type Home } from '../lib/data'
+import { hasSocials, type Socials } from '../lib/social'
 import { getPayoutAccount, type PayoutAccount } from '../lib/payments'
 import { Banner, Button, Field, Press, Sheet } from '../components/ui'
 import { PayoutAccountForm } from '../components/AccountField'
@@ -55,6 +56,42 @@ export function ProfileScreen({
   /** Undefined while loading, null when none is saved yet. */
   const [account, setAccount] = useState<PayoutAccount | null | undefined>(undefined)
   const [editingAccount, setEditingAccount] = useState(false)
+  const [socials, setSocials] = useState<Socials | null>(null)
+  const [editingSocials, setEditingSocials] = useState(false)
+  const [socialForm, setSocialForm] = useState({ instagram: '', facebook: '', email: '' })
+  const [socialError, setSocialError] = useState<string | null>(null)
+  const [savingSocials, setSavingSocials] = useState(false)
+
+  useEffect(() => {
+    loadSocials(user.id).then(setSocials).catch(() => {})
+  }, [user.id])
+
+  const openSocials = () => {
+    setSocialError(null)
+    const fb = socials?.facebook
+    setSocialForm({
+      instagram: socials?.instagram ? `@${socials.instagram}` : '',
+      facebook: fb ? (fb.startsWith('id:') ? `facebook.com/profile.php?id=${fb.slice(3)}` : `facebook.com/${fb}`) : '',
+      email: socials?.contactEmail ?? '',
+    })
+    setEditingSocials(true)
+  }
+
+  const saveSocials = async () => {
+    setSavingSocials(true)
+    const failed = await updateSocials(user.id, socialForm)
+    setSavingSocials(false)
+    if (failed) return setSocialError(failed)
+    setSocials(await loadSocials(user.id))
+    setEditingSocials(false)
+  }
+
+  const socialSummary =
+    socials && hasSocials(socials)
+      ? [socials.instagram && `@${socials.instagram}`, socials.facebook && 'Facebook', socials.contactEmail && 'E-mail']
+          .filter(Boolean)
+          .join(' · ')
+      : 'Propojit Instagram, Facebook, e-mail'
 
   useEffect(() => {
     let current = true
@@ -172,6 +209,15 @@ export function ProfileScreen({
           />
         </Group>
 
+        <Group title="Kontakty">
+          <Row
+            icon="instagram"
+            label={socialSummary}
+            hint="Ať se s tebou lidi ze skupin můžou spojit."
+            onPress={openSocials}
+          />
+        </Group>
+
         <Group title="Nastavení">
           <Row icon="help-circle" label="Jak to funguje" onPress={onReplayGuide} />
           <Row
@@ -203,6 +249,42 @@ export function ProfileScreen({
           />
           {error && <Banner tone="error" text={error} />}
           <Button label="Uložit" onPress={save} loading={saving} />
+        </View>
+      </Sheet>
+
+      <Sheet open={editingSocials} onClose={() => setEditingSocials(false)} title="Kontakty">
+        <View style={{ gap: 14 }}>
+          <Text style={styles.sheetNote}>
+            Vlož odkaz na svůj profil, přezdívku z něj poznáme sami. Kontakty uvidí přihlášení uživatelé u
+            tvých nabídek.
+          </Text>
+          <Field
+            label="Instagram"
+            placeholder="Odkaz nebo @přezdívka"
+            value={socialForm.instagram}
+            onChangeText={(instagram) => setSocialForm((f) => ({ ...f, instagram }))}
+            autoCapitalize="none"
+            autoCorrect={false}
+          />
+          <Field
+            label="Facebook"
+            placeholder="Odkaz na tvůj profil"
+            value={socialForm.facebook}
+            onChangeText={(facebook) => setSocialForm((f) => ({ ...f, facebook }))}
+            autoCapitalize="none"
+            autoCorrect={false}
+          />
+          <Field
+            label="Kontaktní e-mail"
+            placeholder="kam ti můžou lidi napsat"
+            value={socialForm.email}
+            onChangeText={(email) => setSocialForm((f) => ({ ...f, email }))}
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="email-address"
+          />
+          {socialError && <Banner tone="error" text={socialError} />}
+          <Button label="Uložit kontakty" onPress={saveSocials} loading={savingSocials} />
         </View>
       </Sheet>
 

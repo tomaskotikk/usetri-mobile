@@ -213,7 +213,10 @@ export function CreateSheet({
 
             <View style={styles.block}>
               <Text style={styles.blockLabel}>Kolik lidí se vejde</Text>
-              <Stepper value={seats} min={2} max={12} onChange={setSeats} />
+              <Stepper value={seats} min={2} max={picked.seats} onChange={setSeats} />
+              <Text style={styles.seatHint}>
+                Oficiální plán má nejvýš {picked.seats} míst včetně tebe.
+              </Text>
             </View>
 
             <View style={{ marginTop: 18 }}>
@@ -324,6 +327,7 @@ const styles = StyleSheet.create({
     marginTop: 20,
   },
   blockLabel: { color: colors.navyDeep, fontSize: 13, fontWeight: '600' },
+  seatHint: { color: colors.muted, fontSize: 12, marginTop: 6 },
   math: {
     marginTop: 20,
     backgroundColor: colors.white,

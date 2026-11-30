@@ -8,11 +8,14 @@ import {
   joinOffer,
   leaveOffer,
   loadMembers,
+  loadSocials,
   setOfferClosed,
   type Member,
   type Offer,
 } from '../lib/data'
 import { getPaymentView, type PaymentView } from '../lib/payments'
+import type { Socials } from '../lib/social'
+import { ContactButtons } from '../components/ContactButtons'
 import { shareInvite } from '../lib/invite'
 import { Avatar, Banner, Button, Press, Seats, ServiceMark, Sheet, Skeleton, Tag } from '../components/ui'
 import { PayoutAccountForm } from '../components/AccountField'
@@ -49,6 +52,7 @@ export function OfferSheet({
   /** Outcome of the last payment write, shown next to the payment cards. */
   const [notice, setNotice] = useState<{ tone: 'error' | 'info'; text: string } | null>(null)
   const [payments, setPayments] = useState<PaymentView | null>(null)
+  const [ownerSocials, setOwnerSocials] = useState<Socials | null>(null)
   /** A payment changed while the sheet was open, so the lists behind it are stale. */
   const dirty = useRef(false)
   // Closing clears `offer`, but the sheet still needs its contents while it slides away.
@@ -67,6 +71,10 @@ export function OfferSheet({
     setNotice(null)
     setMembers(null)
     setPayments(null)
+    setOwnerSocials(null)
+    loadSocials(offer.ownerId)
+      .then((s) => current && setOwnerSocials(s))
+      .catch(() => {})
     loadMembers(offer.id)
       .then((rows) => current && setMembers(rows))
       .catch(() => current && setMembers([]))
@@ -232,6 +240,15 @@ export function OfferSheet({
             <Feather name="message-square" size={14} color={colors.muted} />
             <Text style={styles.noteText}>{shown.note}</Text>
           </View>
+        )}
+
+        {shown.role !== 'owner' && (
+          <>
+            <Text style={[styles.sectionTitle, { marginTop: 22, marginBottom: 10 }]}>
+              Spoj se s {shown.ownerName}
+            </Text>
+            <ContactButtons socials={ownerSocials} name={shown.ownerName} />
+          </>
         )}
 
         <Text style={[styles.sectionTitle, { marginTop: 22, marginBottom: 10 }]}>Členové</Text>

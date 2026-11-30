@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { parseEmail, parseFacebook, parseInstagram, type Socials } from './social'
 import { parseCzechAccount } from './czech-account'
 import { ACCOUNT_ERROR, getPaymentInbox, upsertPayoutAccount, type PaymentInbox } from './payments'
 
@@ -401,4 +402,34 @@ export function since(iso: string) {
   if (days < 7) return `před ${days} dny`
   if (days < 60) return `před ${Math.floor(days / 7)} týdny`
   return `před ${Math.floor(days / 30)} měsíci`
+}
+
+/** Someone's shared contacts; empty when nothing is set or the columns are missing. */
+export async function loadSocials(userId: string): Promise<Socials> {
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('instagram, facebook, contact_email')
+    .eq('id', userId)
+    .maybeSingle()
+  if (error || !data) return { instagram: null, facebook: null, contactEmail: null }
+  return { instagram: data.instagram, facebook: data.facebook, contactEmail: data.contact_email }
+}
+
+/** Takes whatever the user pasted, keeps only the handles. Returns an error message or null. */
+export async function updateSocials(
+  userId: string,
+  input: { instagram: string; facebook: string; email: string },
+): Promise<string | null> {
+  const instagram = input.instagram.trim() ? parseInstagram(input.instagram) : null
+  if (input.instagram.trim() && !instagram) return 'Instagram nepoznáme. Vlož odkaz na profil nebo @přezdívku.'
+  const facebook = input.facebook.trim() ? parseFacebook(input.facebook) : null
+  if (input.facebook.trim() && !facebook) return 'Facebook nepoznáme. Vlož odkaz na svůj profil.'
+  const contactEmail = input.email.trim() ? parseEmail(input.email) : null
+  if (input.email.trim() && !contactEmail) return 'Tenhle e-mail nevypadá správně.'
+
+  const { error } = await supabase
+    .from('profiles')
+    .update({ instagram, facebook, contact_email: contactEmail })
+    .eq('id', userId)
+  return error ? 'Kontakty se nepodařilo uložit. Zkus to prosím znovu.' : null
 }
