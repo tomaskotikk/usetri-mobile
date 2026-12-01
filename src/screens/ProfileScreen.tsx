@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { AdminCard } from '../components/AdminCard'
 import { Alert, Image, Linking, RefreshControl, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Animated, {
@@ -193,6 +194,8 @@ export function ProfileScreen({
             <Stat label="Ušetřeno" value={czk(data.stats.saved)} />
           </Animated.View>
         )}
+
+        <AdminCard refreshKey={refreshing ? 1 : 0} />
 
         {notice && (
           <View style={styles.bannerWrap}>
